@@ -30,6 +30,7 @@
 
 #include <array>
 #include <cstddef>
+#include <iterator>
 #include <utility>
 
 namespace nano_edr {
@@ -46,6 +47,13 @@ class RingBuffer {
     // намеренно.
     class Iterator {
      public:
+        using iterator_category = std::forward_iterator_tag;
+        using value_type = T;
+        using difference_type = std::ptrdiff_t;
+        using pointer = const T*;
+        using reference = const T&;
+
+        Iterator() = default;
         const T& operator*() const { return (*buf_)[pos_]; }
 
         Iterator& operator++() {
@@ -53,7 +61,15 @@ class RingBuffer {
             return *this;
         }
 
-        bool operator!=(const Iterator& other) const { return pos_ != other.pos_; }
+        Iterator operator++(int) {
+            Iterator prev = *this;
+            ++*this;
+            return prev;
+        }
+        bool operator==(const Iterator& other) const {
+            return buf_ == other.buf_ && pos_ == other.pos_;
+        }
+        bool operator!=(const Iterator& other) const { return !(*this == other); }
         Iterator(const RingBuffer* buf, std::size_t pos) : buf_(buf), pos_(pos) {}
 
      private:

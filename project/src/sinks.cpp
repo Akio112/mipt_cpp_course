@@ -62,19 +62,17 @@ void DedupSink::operator()(const Detection& detection) {
         return;
     }
     const uint64_t now = detection.ts.ms;
-    for (auto& seen : seen_) {
-        if (seen.rule != detection.rule || seen.pid != detection.pid) continue;
-        if (now >= seen.first_ms && now - seen.first_ms <= period_ms_) {
+    const DedupKey key{detection.rule, detection.pid};
+    const auto found = first_seen_.find(key);
+    if (found != first_seen_.end()) {
+        if (now >= found->second && now - found->second <= period_ms_) {
             if (suppressed_ != nullptr) {
                 ++*suppressed_;
             }
             return;
         }
-        seen.first_ms = now;
-        inner_(detection);
-        return;
     }
-    seen_.push_back({detection.rule, detection.pid, now});
+    first_seen_[key] = now;
     inner_(detection);
 }
 
