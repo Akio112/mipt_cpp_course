@@ -27,18 +27,24 @@ Event ConvertEventFromOs(const os_event& ev) {
 
 }  // namespace
 
-OsSource::OsSource(const std::string& path) : handle_(path) {}
+OsSource::OsSource(OsHandle handle) : handle_(std::move(handle)) {}
 
 void OsSource::Run(IEventHandler* handler) {
-    handle_.Subscribe(OsSource::Trampoline, handler);
-    handle_.Start();
-    os_status code = OS_TIMEOUT;
-    while ((code = handle_.Wait(100)) == OS_TIMEOUT) {
-        handler->OnTick();
+    auto result = handle_.Subscribe(OsSource::Trampoline, handler);
+    if (!result) {
+        throw std::runtime_error(result.error().Message());
     }
-    if (code != OS_OK) {
-        throw std::runtime_error("ошибка источника: " +
-                                 std::string(os_status_str(code)));
+    result = handle_.Start();
+    if (!result) {
+        throw std::runtime_error(result.error().Message());
+    }
+    for (;;) {
+        auto outcome = handle_.Wait(100);
+        if (!outcome) {
+            throw std::runtime_error(outcome.error().Message());
+        }
+        if (*outcome == WaitOutcome::kFinished) return;
+        handler->OnTick();
     }
 }
 
