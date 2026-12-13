@@ -1,5 +1,6 @@
 #include "text.h"
 
+#include <algorithm>
 #include <cctype>
 
 namespace nano_edr {
@@ -22,21 +23,17 @@ bool StartsAt(const std::string& text, std::size_t pos,
 }
 
 bool TextEquals(const std::string& text, const std::string& value) {
-    return text.size() == value.size() && StartsAt(text, 0, value);
+    return std::ranges::equal(text, value, EqualChar);
 }
 
 bool TextContains(const std::string& text, const std::string& part) {
     if (part.empty()) return true;
-    if (part.size() > text.size()) return false;
-    for (std::size_t i = 0; i + part.size() <= text.size(); ++i) {
-        if (StartsAt(text, i, part)) return true;
-    }
-    return false;
+    return !std::ranges::search(text, part, EqualChar).empty();
 }
 
 bool TextEndsWith(const std::string& text, const std::string& suffix) {
     if (suffix.size() > text.size()) return false;
-    return StartsAt(text, text.size() - suffix.size(), suffix);
+    return std::equal(suffix.rbegin(), suffix.rend(), text.rbegin(), EqualChar);
 }
 
 }  // namespace nano_edr

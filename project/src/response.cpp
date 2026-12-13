@@ -1,9 +1,10 @@
+#include "response.h"
+
 #include <print>
 #include <string>
 #include <utility>
 
 #include "fields.h"
-#include "response.h"
 #include "text.h"
 
 namespace nano_edr {
@@ -14,7 +15,7 @@ bool SystemFile(const std::string& path) {
            StartsAt(path, 0, "C:\\Program Files");
 }
 
-}
+}  // namespace
 
 ResponsePlanner::ResponsePlanner(const EntityModel* model,
                                  std::string quarantine_dir)
@@ -49,24 +50,35 @@ ResponsePlan ResponsePlanner::Plan(const Detection& detection) const {
             const std::string* path = nullptr;
             if (name == "quarantine_source") {
                 const FileRecord* source = model_->FindSpawnSource(detection.pid);
-                if (source != nullptr) path = &source->path;
+                if (source != nullptr) {
+                    path = &source->path;
+                }
             } else {
                 const ProcessRecord* process = model_->FindProcess(detection.pid);
-                if (process != nullptr) path = &process->image;
+                if (process != nullptr) {
+                    path = &process->image;
+                }
             }
-            if (path == nullptr || path->empty() || SystemFile(*path)) continue;
+            if (path == nullptr || path->empty() || SystemFile(*path)) {
+                continue;
+            }
             Action action;
             action.kind = ActionKind::kQuarantineFile;
             action.path = *path;
             action.to = QuarantinePath(*path, detection.pid);
-            if (action.to.empty()) continue;
+            if (action.to.empty()) {
+                continue;
+            }
             action.reason = detection.rule + (name == "quarantine_source"
-                ? ", источник запуска" : ", образ процесса");
+                                                  ? ", источник запуска"
+                                                  : ", образ процесса");
             plan.Add(std::move(action));
         } else if (name == "delete_dropped") {
             for (const std::string& pid : tree) {
                 for (const std::string& path : model_->GetFilesCreatedBy(pid, true)) {
-                    if (SystemFile(path)) continue;
+                    if (SystemFile(path)) {
+                        continue;
+                    }
                     Action action;
                     action.kind = ActionKind::kDeleteFile;
                     action.path = path;
@@ -77,8 +89,10 @@ ResponsePlan ResponsePlanner::Plan(const Detection& detection) const {
         } else if (name == "delete_evidence") {
             for (const auto& event : detection.evidence) {
                 const std::string* path = FindField(*event,
-                    event->event_type() == EventType::kFileMove ? "to" : "path");
-                if (path == nullptr || SystemFile(*path)) continue;
+                                                    event->event_type() == EventType::kFileMove ? "to" : "path");
+                if (path == nullptr || SystemFile(*path)) {
+                    continue;
+                }
                 Action action;
                 action.kind = ActionKind::kDeleteFile;
                 action.path = *path;
@@ -95,18 +109,10 @@ Responder::Responder(OsHandle* os, bool dry_run) : os_(os), dry_run_(dry_run) {}
 void Responder::Execute(const ResponsePlan& plan) {
     for (const Action& action : plan.actions()) {
         ++stats_.planned;
-        bool repeat = false;
-        for (const std::string& target : done_) {
-            if (target == action.target()) {
-                repeat = true;
-                break;
-            }
-        }
-        if (repeat) {
+        if (!done_.insert(action.target()).second) {
             ++stats_.skipped_repeat;
             continue;
         }
-        done_.push_back(action.target());
         if (dry_run_ || os_ == nullptr) {
             std::print("[PLAN] {}\n", ToString(action));
             continue;
@@ -125,4 +131,4 @@ void Responder::Execute(const ResponsePlan& plan) {
     }
 }
 
-}
+}  // namespace nano_edr
