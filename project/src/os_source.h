@@ -1,5 +1,5 @@
-#ifndef NANO_EDR_OS_SOURCE_H
-#define NANO_EDR_OS_SOURCE_H
+#ifndef NANO_EDR_SYSTEM_SOURCE_H
+#define NANO_EDR_SYSTEM_SOURCE_H
 
 #include <string>
 
@@ -10,7 +10,7 @@ namespace nano_edr {
 
 class OsSource : public IEventSource {
  public:
-    explicit OsSource(const std::string& path);
+    explicit OsSource(OsHandle handle);
 
     void Run(IEventHandler* handler) override;
     OsHandle* os() override { return &handle_; }
@@ -23,4 +23,4 @@ class OsSource : public IEventSource {
 
 }  // namespace nano_edr
 
-#endif  // NANO_EDR_OS_SOURCE_H
+#endif  // NANO_EDR_SYSTEM_SOURCE_H

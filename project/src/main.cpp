@@ -1,6 +1,7 @@
 #include <exception>
 #include <memory>
 #include <print>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -68,7 +69,12 @@ int Run(const Args& args) {
     if (args.file) {
         src = std::make_unique<FileSource>(args.path);
     } else {
-        src = std::make_unique<OsSource>(args.path);
+        auto opened = OsHandle::Open(args.path);
+        if (!opened) {
+            std::print(stderr, "ошибка: {}\n", opened.error().Message());
+            return 1;
+        }
+        src = std::make_unique<OsSource>(std::move(*opened));
     }
     Agent agent(args.quiet, period);
 
