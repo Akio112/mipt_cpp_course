@@ -71,7 +71,8 @@ int Run(const Args& args) {
     } else {
         auto opened = OsHandle::Open(args.path);
         if (!opened) {
-            throw std::runtime_error(opened.error().Message());
+            std::print(stderr, "ошибка: {}\n", opened.error().Message());
+            return 1;
         }
         src = std::make_unique<OsSource>(std::move(*opened));
     }
